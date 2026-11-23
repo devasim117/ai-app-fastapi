@@ -20,3 +20,8 @@ class UserResponse(BaseModel):
 
 class UserList(BaseModel):
     users:List[UserResponse]
+
+class UserInfo(BaseModel):
+    id:str
+    name:str
+

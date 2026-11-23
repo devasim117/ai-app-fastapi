@@ -6,7 +6,12 @@ router = APIRouter(
     tags=["Users"]
 )
 
-users = []
+users = [
+    {
+    "email":"as@gmails.com",
+    "password":"asim123"
+    },
+]
 
 @router.post("/")
 def create_user(request: UserRequest):
@@ -21,6 +26,9 @@ def create_user(request: UserRequest):
     return {"user":UserResponse(id=user_id,email=request.email)}
 
 @router.get("/")
-def get_users():
-    return UserList(users=users)
+def get_users(page=1, limit=20,search=""):
+    data = [user for user in users if search.lower().strip() in user["email"]]
+    offset = (page - 1) * int(limit)
+    paginated = data[offset:offset+int(limit)]
+    return UserList(users=paginated)
     
