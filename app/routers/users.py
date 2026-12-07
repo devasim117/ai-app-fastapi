@@ -1,5 +1,6 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from app.schemas.user import UserRequest,UserResponse,UserList
+from app.utils.profile import get_active_user
 
 router = APIRouter(
     prefix="/users",
@@ -8,8 +9,8 @@ router = APIRouter(
 
 users = [
     {
-    "email":"as@gmails.com",
-    "password":"asim123"
+        "email":"as@gmails.com",
+        "password":"asim123"
     },
 ]
 
@@ -31,4 +32,7 @@ def get_users(page=1, limit=20,search=""):
     offset = (page - 1) * int(limit)
     paginated = data[offset:offset+int(limit)]
     return UserList(users=paginated)
-    
+
+@router.get("/profile")
+def get_user_profile(user: dict = Depends(get_active_user)):
+    return {"profile": user}

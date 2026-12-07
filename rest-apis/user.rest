@@ -10,3 +10,6 @@ Content-Type: application/json
     "email":"as@gmails.com",
     "password":"asim123"
 }
+
+###
+GET http://localhost:8000/users/profile
