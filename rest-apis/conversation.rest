@@ -23,6 +23,7 @@ PATCH http://localhost:8000/conversations/1
 Content-Type: application/json
 
 {
+    "title":"updated one1",
     "messages": [
         {
         "role": "user",

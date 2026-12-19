@@ -4,9 +4,17 @@ from typing import Literal, List
 
 
 class ChatRequest(BaseModel):
-    user: UserInfo
-    config: ModelConfig
-    messages: List[Message]
+    prompt: str = Field(min_length=1, max_length=4000)
+
+
+class ChatResponse(BaseModel):
+    model: ModelConfig
+    response: str
+
+# class ChatRequest(BaseModel):
+#     user: UserInfo
+#     config: ModelConfig
+#     messages: List[Message]
 
 class Message(BaseModel):
     role: Literal["system", "user", "assistant"]
@@ -42,12 +50,3 @@ class ModelConfig(BaseModel):
         if self.temperature > 0.7:
             raise ValueError("temperature higher then 0.7")
         return self
-
-
-class ChatResponse(BaseModel):
-    message: str = Field(
-        min_length=1,
-        max_length=500
-    )
-    model: ModelConfig
-

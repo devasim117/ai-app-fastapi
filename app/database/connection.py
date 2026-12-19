@@ -2,7 +2,7 @@ import os
 from urllib.parse import quote_plus
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import sessionmaker, declarative_base
 
 load_dotenv()
 
@@ -19,7 +19,7 @@ engine = create_engine(
     pool_pre_ping=True,   # Checks connection health before using from pool
     pool_size=5,          # Base persistent connections in pool
     max_overflow=10,      # Extra connections allowed during traffic spikes
-    connect_args={"check_same_thread": False}
+    # connect_args={"check_same_thread": False}
 )
 
 
@@ -37,3 +37,4 @@ def get_db():
     finally:
         db.close()
 
+Base = declarative_base()

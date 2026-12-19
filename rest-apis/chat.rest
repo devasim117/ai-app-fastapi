@@ -1,3 +1,19 @@
+GET http://localhost:8000/chats
+Content-Type: application/json
+
+{
+    "prompt":"testing the promsdpt1"
+}
+
+###
+POST http://localhost:8000/chats
+Content-Type: application/json
+
+{
+    "prompt":"testing the prompt1"
+}
+
+###
 POST http://localhost:8000/chats
 Content-Type: application/json
 
