@@ -1,45 +1,45 @@
-from pydantic import BaseModel, Field, EmailStr, ConfigDict
-from typing import List
 from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+Gender = Literal["male", "female", "other", "prefer_not_to_say"]
+
 
 class UserRequest(BaseModel):
-    email: str = Field(
-        min_length=5,
-        max_length=50,
-        description="user email"
-    )
-    password:str = Field(
-        min_length=6,
-        max_length=20,
-        description="message set by user"
-    )
+    email: EmailStr = Field(description="User email address")
+    password: str = Field(min_length=6, max_length=128, description="User password")
+
 
 class UserCreate(BaseModel):
     email: EmailStr
-    full_name: str | None = Field(
-        min_length=5,
+    username: str = Field(
+        min_length=3,
         max_length=50,
-        description="user email"
+        pattern=r"^[a-zA-Z0-9_.-]+$",
+        description="Unique username",
     )
-    password: str = Field(
-        min_length=6,
-        max_length=20,
-        description="message set by user"
-    )
+    password: str = Field(min_length=6, max_length=128, description="User password")
+    full_name: str | None = Field(default=None, min_length=1, max_length=50)
+    gender: Gender | None = Field(default=None)
+
 
 class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int 
-    email: str
-    full_name: str | None
+    id: int
+    email: EmailStr
+    username: str | None = None
+    full_name: str | None = None
+    gender: Gender | None = None
     is_active: bool
     created_at: datetime
 
+
 class UserList(BaseModel):
-    users:List[UserResponse]
+    users: list[UserResponse]
+
 
 class UserInfo(BaseModel):
-    id:str
-    name:str
-
+    id: str
+    name: str

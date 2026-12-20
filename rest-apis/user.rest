@@ -7,10 +7,11 @@ POST http://localhost:8000/users
 Content-Type: application/json
 
 {
-    "full_name": "Asim Saifi",
-    "email":"as@gmails.com",
-    "password":"asim123"
+    "full_name": "Asim 2",
+    "username": "asim2",
+    "email":"asim2@gmail.com",
+    "password":"asim1234"
 }
 
 ###
-GET http://localhost:8000/users/profile
+GET http://localhost:8000/users/2

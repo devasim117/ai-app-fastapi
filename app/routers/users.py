@@ -1,25 +1,15 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
-from app.utils.db import get_db
+from app.database.connection import get_db
 from app.models.user import User
-from app.schemas.user import UserCreate, UserRequest,UserResponse,UserList
+from app.schemas.user import UserCreate, UserList, UserResponse
 from app.utils.security import hash_password
-from app.utils.profile import get_active_user
 
-router = APIRouter(
-    prefix="/users",
-    tags=["Users"]
-)
+router = APIRouter(prefix="/users", tags=["Users"])
 
-# users = [
-#     {
-#         "email":"as@gmails.com",
-#         "password":"asim123"
-#     },
-# ]
 
 @router.post("/")
 def create_user(payload: UserCreate, db: Session = Depends(get_db)):
@@ -32,15 +22,16 @@ def create_user(payload: UserCreate, db: Session = Depends(get_db)):
     if existing_user:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="A user with this email already exists"
+            detail="A user with this email already exists",
         )
 
     new_user = User(
-        email = normalize_email,
-        full_name = payload.full_name,
-        hashed_password = hash_password(payload.password)
+        email=normalize_email,
+        username=payload.username,
+        gender=payload.gender,
+        full_name=payload.full_name,
+        hashed_password=hash_password(payload.password),
     )
-
 
     try:
         db.add(new_user)
@@ -50,30 +41,30 @@ def create_user(payload: UserCreate, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="A user with this email already exists"
+            detail="A user with this email already exists",
         )
-    
+
     return new_user
-    
-    user_id = len(users) + 1
-    user = {
-        "id": user_id,
-        "email": request.email,
-        "password": request.password
-    }
 
-    users.append(user)
-    return {"user":UserResponse(id=user_id,email=request.email)}
 
-@router.get("/")
-def get_users(page=1, limit=20,search=""):
-    data = [user for user in users if search.lower().strip() in user["email"]]
-    offset = (page - 1) * int(limit)
-    paginated = data[offset:offset+int(limit)]
-    return UserList(users=paginated)
+@router.get("/", response_model=UserList)
+def get_users(db: Session = Depends(get_db)):
 
-@router.get("/profile")
-def get_user_profile(db: Session = Depends(get_db),user: dict = Depends(get_active_user)):
-    print(f"db:{db}")
+    all_users = db.execute(select(User)).scalars().all()
+    return UserList(users=list(all_users))
 
-    return {"profile": user}
+    # data = [user for user in users if search.lower().strip() in user["email"]]
+    # offset = (page - 1) * int(limit)
+    # paginated = data[offset : offset + int(limit)]
+    # return UserList(users=paginated)
+
+
+@router.get("/{user_id}", response_model=UserResponse)
+def get_user_profile(user_id: int, db: Session = Depends(get_db)) -> User:
+    user = db.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found",
+        )
+    return user
