@@ -14,4 +14,15 @@ Content-Type: application/json
 }
 
 ###
-GET http://localhost:8000/users/2
+GET http://localhost:8000/users/1
+
+###
+PATCH http://localhost:8000/users/1
+Content-Type: application/json
+
+{
+    "full_name": "Asim1st",
+    "username": "asim1st",
+    "email":"asim1st@gmail.com",
+    "password":"asim1234"
+}

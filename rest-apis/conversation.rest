@@ -3,7 +3,8 @@ POST http://localhost:8000/conversations
 Content-Type: application/json
 
 {
-    "title":"conversation 1"
+    "title":"conversation 3",
+    "message":"What is fast api3"
 }
 
 ###

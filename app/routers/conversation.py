@@ -1,6 +1,12 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
-from app.schemas.conversation import ConversationCreate
+from app.database.connection import get_db
+from app.models.conversation import Conversation
+from app.models.message import Message
+from app.schemas.conversation import ConversationCreate, ConversationResponse
 
 conversations = {}
 
@@ -12,13 +18,44 @@ def get_conversations():
     return {"conversations": list(conversations.values())}
 
 
-@router.post("")
-def create_conversation(data: ConversationCreate):
-    conversation_id = len(conversations) + 1
-    conversation = {"id": conversation_id, "title": data.title, "messages": []}
+@router.post("", response_model=ConversationResponse)
+def create_conversation(payload: ConversationCreate, db: Session = Depends(get_db)):
+    try:
+        conversation = payload.title.strip().lower()
 
-    conversations[conversation_id] = conversation
-    return conversation
+        existing_con = db.execute(
+            select(Conversation).where(Conversation.title == conversation)
+        ).scalar_one_or_none()
+
+        if existing_con:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Conversation is already exists",
+            )
+
+        new_conversation = Conversation(title=payload.title, user_id=1)
+
+        db.add(new_conversation)
+        db.flush()
+
+        message = payload.message.strip()
+
+        new_message = Message(
+            role="user", content=message, conversation_id=new_conversation.id
+        )
+
+        db.add(new_message)
+        db.commit()
+        db.refresh(new_conversation)
+        db.refresh(new_message)
+    except IntegrityError:
+        db.rollback(new_conversation)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Conversation is already exists",
+        )
+
+    return new_conversation
 
 
 @router.put("/{conversation_id}")

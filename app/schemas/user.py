@@ -24,6 +24,21 @@ class UserCreate(BaseModel):
     gender: Gender | None = Field(default=None)
 
 
+class UserUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: EmailStr
+    username: str = Field(
+        min_length=3,
+        max_length=50,
+        pattern=r"^[a-zA-Z0-9_.-]+$",
+        description="Unique username",
+    )
+    password: str = Field(min_length=6, max_length=128, description="User password")
+    full_name: str | None = Field(default=None, min_length=1, max_length=50)
+    gender: Gender | None = Field(default=None)
+
+
 class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
