@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session
 from app.database.connection import get_db
 from app.database.redis import get_redis
 from app.models.user import User
-from app.schemas.user import UserCreate, UserList, UserResponse, UserUpdate
-from app.utils.security import hash_password
+from app.schemas.user import UserCreate, UserList, UserLogin, UserResponse, UserUpdate
+from app.utils.security import create_access_token, hash_password, verify_password
 
 router = APIRouter(prefix="/users", tags=["Users"])
 CACHE_TTL_SECONDS = 300
@@ -43,9 +43,15 @@ def _normalize_updates(updates: dict) -> dict:
 def create_user(payload: UserCreate, db: Session = Depends(get_db)):
     normalize_email = payload.email.strip().lower()
 
-    existing_user = db.execute(
-        select(User).where(User.email == normalize_email)
-    ).scalar_one_or_none()
+    # existing_user = db.execute(
+    #     select(User).where(User.email == normalize_email)
+    # ).scalar_one_or_none()
+
+    existing_user = db.scalar(
+        select(User).where(
+            (User.email == normalize_email) | (User.username == payload.username)
+        )
+    )
 
     if existing_user:
         raise HTTPException(
@@ -162,3 +168,23 @@ def update_user_partially(
 
     cache.delete(f"user:{user_id}")
     return user
+
+
+@router.post("/login")
+def login(data: UserLogin, db: Session = Depends(get_db)):
+
+    user = db.scalar(select(User).where(User.email == data.email))
+
+    if not user or not verify_password(data.password, user.hashed_password):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail="Account is inactive")
+
+    access_token = create_access_token(data={"sub": str(user.id)})
+
+    return {"access_token": access_token, "token_type": "bearer"}
